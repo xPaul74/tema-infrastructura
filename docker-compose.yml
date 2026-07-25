@@ -1,16 +1,19 @@
 services:
   reverse-proxy:
-    image: traefik:v2.10
+    image: traefik:latest
     command:
       - "--api.insecure=true"
       - "--providers.docker=true"
       - "--providers.docker.exposedbydefault=false"
+      - "--providers.docker.network=webnet"
       - "--entrypoints.web.address=:80"
     ports:
       - "80:80"
       - "8080:8080"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - webnet
     restart: unless-stopped
 
   db:
@@ -21,19 +24,25 @@ services:
       POSTGRES_DB: baza_date_demo
     volumes:
       - db_data:/var/lib/postgresql/data
+    networks:
+      - webnet
     restart: unless-stopped
 
   app:
     image: adminer
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.app.rule=PathPrefix(`/`)"
+      - "traefik.http.routers.app.rule=Host(`localhost`)"
       - "traefik.http.routers.app.entrypoints=web"
       - "traefik.http.services.app.loadbalancer.server.port=8080"
+    networks:
+      - webnet
     depends_on:
       - db
     restart: unless-stopped
 
+networks:
+  webnet:
+
 volumes:
   db_data:
-    name: db_data
