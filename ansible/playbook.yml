@@ -56,39 +56,27 @@
         groups: docker
         append: yes
 
-    - name: Create project directory
+    - name: Remove existing directory if present
+      file:
+        path: /opt/tema-infrastructura
+        state: absent
+
+    - name: Clone project repository
+      git:
+        repo: 'https://github.com/xPaul74/tema-infrastructura.git'
+        dest: /opt/tema-infrastructura
+        clone: yes
+        update: yes
+
+    - name: Fix ownership
       file:
         path: /opt/tema-infrastructura
         state: directory
         owner: ubuntu
         group: ubuntu
-
-    - name: Copy docker-compose.yml
-      copy:
-        src: /home/ubuntu/docker-compose.yml
-        dest: /opt/tema-infrastructura/docker-compose.yml
-        owner: ubuntu
-        group: ubuntu
-        remote_src: yes
-
-    - name: Copy prometheus.yml
-      copy:
-        src: /home/ubuntu/prometheus.yml
-        dest: /opt/tema-infrastructura/prometheus.yml
-        owner: ubuntu
-        group: ubuntu
-        remote_src: yes
-
-    - name: Copy alerts.yml
-      copy:
-        src: /home/ubuntu/alerts.yml
-        dest: /opt/tema-infrastructura/alerts.yml
-        owner: ubuntu
-        group: ubuntu
-        remote_src: yes
+        recurse: yes
 
     - name: Start all services
       shell: docker compose up -d
       args:
         chdir: /opt/tema-infrastructura
-      become_user: ubuntu
