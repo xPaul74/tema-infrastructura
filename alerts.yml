@@ -1,0 +1,20 @@
+groups:
+  - name: infrastructure
+    rules:
+      - alert: MemoryUsageHigh
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 80
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "RAM peste 80%"
+          description: "Serverul folosește mai mult de 80% din memorie"
+
+      - alert: NodeExporterDown
+        expr: up{job="node-exporter"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Node Exporter oprit"
+          description: "Node exporter nu mai răspunde de peste 1 minut"
