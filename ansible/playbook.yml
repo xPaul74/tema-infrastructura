@@ -1,0 +1,94 @@
+---
+- name: Setup infrastructure from scratch
+  hosts: localhost
+  become: true
+
+  tasks:
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+
+    - name: Install dependencies
+      apt:
+        name:
+          - ca-certificates
+          - curl
+          - git
+        state: present
+
+    - name: Add Docker GPG key
+      shell: |
+        install -m 0755 -d /etc/apt/keyrings
+        curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+        chmod a+r /etc/apt/keyrings/docker.asc
+      args:
+        creates: /etc/apt/keyrings/docker.asc
+
+    - name: Add Docker repository
+      shell: |
+        echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | tee /etc/apt/sources.list.d/docker.list > /dev/null
+      args:
+        creates: /etc/apt/sources.list.d/docker.list
+
+    - name: Update apt after adding Docker repo
+      apt:
+        update_cache: yes
+
+    - name: Install Docker
+      apt:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-buildx-plugin
+          - docker-compose-plugin
+        state: present
+
+    - name: Start and enable Docker
+      systemd:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: Add ubuntu user to docker group
+      user:
+        name: ubuntu
+        groups: docker
+        append: yes
+
+    - name: Create project directory
+      file:
+        path: /opt/tema-infrastructura
+        state: directory
+        owner: ubuntu
+        group: ubuntu
+
+    - name: Copy docker-compose.yml
+      copy:
+        src: /home/ubuntu/docker-compose.yml
+        dest: /opt/tema-infrastructura/docker-compose.yml
+        owner: ubuntu
+        group: ubuntu
+        remote_src: yes
+
+    - name: Copy prometheus.yml
+      copy:
+        src: /home/ubuntu/prometheus.yml
+        dest: /opt/tema-infrastructura/prometheus.yml
+        owner: ubuntu
+        group: ubuntu
+        remote_src: yes
+
+    - name: Copy alerts.yml
+      copy:
+        src: /home/ubuntu/alerts.yml
+        dest: /opt/tema-infrastructura/alerts.yml
+        owner: ubuntu
+        group: ubuntu
+        remote_src: yes
+
+    - name: Start all services
+      shell: docker compose up -d
+      args:
+        chdir: /opt/tema-infrastructura
+      become_user: ubuntu
